@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexus - Central de Downloads</title>
+    
+    <!-- Tailwind CSS (Framework Avançado de UI) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Ícones Modernos (Phosphor Icons) -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    
+    <!-- Toast Notifications -->
+    <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Outfit', 'sans-serif'] },
+                    colors: {
+                        brand: { 500: '#6366f1', 600: '#4f46e5', 900: '#312e81' },
+                        dark: { 800: '#1e293b', 900: '#0f172a', 950: '#020617' }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #020617; color: #f8fafc; overflow-x: hidden; }
+        .glass-card { background: rgba(30, 41, 59, 0.4); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.1); }
+        .glass-card:hover { border-color: rgba(99, 102, 241, 0.4); box-shadow: 0 10px 30px -10px rgba(99, 102, 241, 0.3); transform: translateY(-3px); }
+        .transition-all { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        
+        /* Efeito de Fundo Animado */
+        .bg-glow { position: fixed; width: 600px; height: 600px; background: radial-gradient(circle, rgba(99,102,241,0.15) 0%, rgba(0,0,0,0) 70%); top: -200px; left: -200px; border-radius: 50%; z-index: -1; filter: blur(50px); }
+        .bg-glow-2 { position: fixed; width: 500px; height: 500px; background: radial-gradient(circle, rgba(16,185,129,0.1) 0%, rgba(0,0,0,0) 70%); bottom: -100px; right: -100px; border-radius: 50%; z-index: -1; filter: blur(50px); }
+        
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col relative">
+
+    <div class="bg-glow"></div>
+    <div class="bg-glow-2"></div>
+
+    <!-- NavBar -->
+    <nav class="glass-card sticky top-0 z-50 border-b border-gray-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-purple-500 flex items-center justify-center shadow-lg shadow-brand-500/30">
+                    <i class="ph ph-hexagon text-white text-2xl"></i>
+                </div>
+                <span class="text-xl font-bold tracking-wide">NEXUS<span class="text-brand-500 font-light">HUB</span></span>
+            </div>
+            <div class="flex gap-4 items-center">
+                <a href="/admin.html" class="flex items-center gap-2 text-sm text-gray-400 hover:text-white transition-all px-4 py-2 rounded-lg hover:bg-white/5">
+                    <i class="ph ph-lock-key"></i> Acesso Restrito
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 w-full">
+        <div class="text-center mb-16 animate-fade-in-up">
+            <h1 class="text-4xl md:text-6xl font-bold mb-6 bg-clip-text text-transparent bg-gradient-to-r from-white via-gray-200 to-gray-500">
+                Software Seguro & Oficial
+            </h1>
+            <p class="text-gray-400 max-w-2xl mx-auto text-lg mb-8">
+                Acesse nossa biblioteca de ferramentas, executáveis e documentações em conformidade total com as diretrizes da LGPD e GDPR.
+            </p>
+            
+            <!-- Barra de Pesquisa Avançada -->
+            <div class="max-w-xl mx-auto relative group">
+                <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                    <i class="ph ph-magnifying-glass text-gray-400 text-xl group-focus-within:text-brand-500 transition-colors"></i>
+                </div>
+                <input type="text" id="searchInput" placeholder="Pesquisar por nome, formato ou licença..." 
+                       class="w-full bg-dark-800/50 border border-gray-700 text-white rounded-2xl pl-12 pr-4 py-4 focus:outline-none focus:ring-2 focus:ring-brand-500/50 focus:border-brand-500 transition-all shadow-xl backdrop-blur-sm">
+            </div>
+        </div>
+
+        <!-- Filtros Rápidos -->
+        <div class="flex flex-wrap justify-center gap-3 mb-10" id="categoryFilters">
+            <button class="px-5 py-2 rounded-full text-sm font-medium bg-brand-600 text-white transition-all" onclick="filterBy('ALL')">Todos</button>
+            <button class="px-5 py-2 rounded-full text-sm font-medium bg-dark-800 border border-gray-700 text-gray-300 hover:bg-gray-800 transition-all" onclick="filterBy('EXE')">.EXE / Instaladores</button>
+            <button class="px-5 py-2 rounded-full text-sm font-medium bg-dark-800 border border-gray-700 text-gray-300 hover:bg-gray-800 transition-all" onclick="filterBy('APK')">.APK / Mobile</button>
+            <button class="px-5 py-2 rounded-full text-sm font-medium bg-dark-800 border border-gray-700 text-gray-300 hover:bg-gray-800 transition-all" onclick="filterBy('PDF')">Documentações</button>
+        </div>
+
+        <!-- Grid de Arquivos -->
+        <div id="file-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- Skeleton Loading -->
+            <div class="glass-card rounded-2xl p-6 animate-pulse">
+                <div class="h-12 w-12 bg-gray-700 rounded-xl mb-4"></div>
+                <div class="h-6 bg-gray-700 rounded w-3/4 mb-3"></div>
+                <div class="h-4 bg-gray-700 rounded w-1/2 mb-6"></div>
+                <div class="h-10 bg-gray-700 rounded-lg w-full"></div>
+            </div>
+            <div class="glass-card rounded-2xl p-6 animate-pulse">
+                <div class="h-12 w-12 bg-gray-700 rounded-xl mb-4"></div>
+                <div class="h-6 bg-gray-700 rounded w-3/4 mb-3"></div>
+                <div class="h-4 bg-gray-700 rounded w-1/2 mb-6"></div>
+                <div class="h-10 bg-gray-700 rounded-lg w-full"></div>
+            </div>
+        </div>
+        
+        <!-- Estado Vazio -->
+        <div id="empty-state" class="hidden text-center py-20">
+            <i class="ph ph-file-dashed text-6xl text-gray-600 mb-4"></i>
+            <h3 class="text-xl font-medium text-gray-300">Nenhum arquivo encontrado</h3>
+            <p class="text-gray-500 mt-2">Tente buscar com outros termos ou remova os filtros.</p>
+        </div>
+
+    </main>
+
+    <footer class="border-t border-gray-800 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 py-8 flex flex-col md:flex-row justify-between items-center gap-4">
+            <p class="text-sm text-gray-500">© 2026 Nexus Hub. Todos os direitos reservados. Conformidade LGPD/GDPR.</p>
+            <div class="flex gap-4">
+                <button onclick="showModal('terms-modal')" class="text-sm text-gray-400 hover:text-white transition-colors">Política de Privacidade</button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Modal Base -->
+    <div id="terms-modal" class="fixed inset-0 z-[100] hidden">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="hideModal('terms-modal')"></div>
+        <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-full max-w-lg bg-dark-900 border border-gray-700 rounded-2xl shadow-2xl p-6">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold">Privacidade & Conformidade</h3>
+                <button onclick="hideModal('terms-modal')" class="text-gray-400 hover:text-white"><i class="ph ph-x text-xl"></i></button>
+            </div>
+            <div class="text-gray-300 text-sm space-y-3 leading-relaxed">
+                <p>Nossa plataforma não exige cadastro para efetuar downloads públicos, respeitando o princípio da minimização de dados.</p>
+                <p>Os cookies utilizados são estritamente técnicos, visando manter a segurança do servidor contra ataques DDoS (Art. 7º LGPD).</p>
+            </div>
+            <button onclick="hideModal('terms-modal')" class="mt-6 w-full py-3 bg-brand-600 hover:bg-brand-500 rounded-xl font-semibold transition-all">Estou Ciente</button>
+        </div>
+    </div>
+
+    <!-- Scripts de Lógica FrontEnd -->
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
+    <script>
+        let allFiles = [];
+        let currentFilter = 'ALL';
+
+        // Mapeamento de Ícones por extensão
+        const getIconForType = (type) => {
+            const t = type.toUpperCase();
+            if(t.includes('APK')) return '<i class="ph ph-android-logo text-green-400 text-3xl"></i>';
+            if(t.includes('EXE') || t.includes('MSI')) return '<i class="ph ph-windows-logo text-blue-400 text-3xl"></i>';
+            if(t.includes('PDF')) return '<i class="ph ph-file-pdf text-red-400 text-3xl"></i>';
+            if(t.includes('ZIP') || t.includes('RAR')) return '<i class="ph ph-file-archive text-yellow-400 text-3xl"></i>';
+            return '<i class="ph ph-file-code text-brand-400 text-3xl"></i>';
+        };
+
+        // Carregar arquivos do backend
+        async function loadData() {
+            try {
+                const response = await fetch('/api/files');
+                if(!response.ok) throw new Error("Falha na rede");
+                allFiles = await response.json();
+                renderFiles(allFiles);
+            } catch (err) {
+                console.error(err);
+                document.getElementById('file-grid').innerHTML = 
+                    `<div class="col-span-full text-center text-red-400 py-10 bg-red-900/20 rounded-xl border border-red-900/50">
+                        <i class="ph ph-warning-circle text-4xl mb-2"></i><br>
+                        Erro ao conectar com o servidor da nuvem.
+                    </div>`;
+            }
+        }
+
+        // Renderizar Cards
+        function renderFiles(filesToRender) {
+            const grid = document.getElementById('file-grid');
+            const empty = document.getElementById('empty-state');
+            
+            if (filesToRender.length === 0) {
+                grid.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+            
+            empty.classList.add('hidden');
+            grid.innerHTML = filesToRender.map((file, i) => {
+                // Descobrir a extensão pelo nome ou tipo salvo
+                const ext = file.name.split('.').pop().toUpperCase();
+                
+                return `
+                <div class="glass-card rounded-2xl p-6 transition-all flex flex-col h-full" style="animation: fadeIn 0.5s ease forwards; opacity: 0; animation-delay: ${i * 0.05}s">
+                    <div class="flex items-start justify-between mb-4">
+                        <div class="w-14 h-14 rounded-xl bg-dark-800 border border-gray-700 flex items-center justify-center shadow-inner">
+                            ${getIconForType(ext)}
+                        </div>
+                        <span class="text-xs font-bold px-3 py-1 rounded-full bg-gray-800 border border-gray-700 text-gray-300">
+                            ${file.license}
+                        </span>
+                    </div>
+                    
+                    <h3 class="text-lg font-bold text-white mb-1 line-clamp-1" title="${file.name}">${file.name}</h3>
+                    <p class="text-sm text-gray-400 mb-6 flex-grow line-clamp-2">${file.desc || 'Nenhuma descrição detalhada disponível para este pacote.'}</p>
+                    
+                    <div class="flex items-center justify-between text-xs text-gray-500 mb-4">
+                        <span class="flex items-center gap-1"><i class="ph ph-calendar-blank"></i> ${new Date(file.date).toLocaleDateString('pt-BR')}</span>
+                        <span class="flex items-center gap-1"><i class="ph ph-download-simple"></i> Seguro</span>
+                    </div>
+                    
+                    <a href="${file.url}" target="_blank" download="${file.name}" onclick="notifyDownload('${file.name}')"
+                       class="w-full py-3 px-4 bg-brand-600 hover:bg-brand-500 text-white rounded-xl font-medium flex items-center justify-center gap-2 transition-colors shadow-lg shadow-brand-500/20 group">
+                        <i class="ph ph-download-simple text-lg group-hover:-translate-y-1 transition-transform"></i>
+                        Baixar Arquivo
+                    </a>
+                </div>
+                `
+            }).join('');
+        }
+
+        // Pesquisa e Filtros
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+            const termo = e.target.value.toLowerCase();
+            applyFilters(termo, currentFilter);
+        });
+
+        function filterBy(type) {
+            currentFilter = type;
+            const buttons = document.querySelectorAll('#categoryFilters button');
+            buttons.forEach(b => {
+                b.classList.remove('bg-brand-600', 'text-white');
+                b.classList.add('bg-dark-800', 'text-gray-300');
+            });
+            event.target.classList.remove('bg-dark-800', 'text-gray-300');
+            event.target.classList.add('bg-brand-600', 'text-white');
+            
+            applyFilters(document.getElementById('searchInput').value.toLowerCase(), currentFilter);
+        }
+
+        function applyFilters(termo, type) {
+            let filtrados = allFiles;
+            
+            if (termo) {
+                filtrados = filtrados.filter(f => 
+                    f.name.toLowerCase().includes(termo) || 
+                    f.license.toLowerCase().includes(termo) ||
+                    (f.desc && f.desc.toLowerCase().includes(termo))
+                );
+            }
+            
+            if (type !== 'ALL') {
+                filtrados = filtrados.filter(f => f.name.toUpperCase().includes(`.${type}`));
+            }
+            
+            renderFiles(filtrados);
+        }
+
+        // Utilidades Visuais
+        function showModal(id) {
+            const modal = document.getElementById(id);
+            modal.classList.remove('hidden');
+            setTimeout(() => modal.firstElementChild.nextElementSibling.classList.add('scale-100'), 10);
+        }
+
+        function hideModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function notifyDownload(name) {
+            Toastify({
+                text: `Iniciando download de ${name}...`,
+                duration: 3000,
+                gravity: "bottom", position: "right",
+                style: { background: "#4f46e5", borderRadius: "10px", fontFamily: "Outfit" }
+            }).showToast();
+        }
+
+        // Init
+        window.onload = loadData;
+    </script>
+    
+    <style>
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-in-up { animation: fadeIn 0.8s ease-out forwards; }
+    </style>
+</body>
+</html>

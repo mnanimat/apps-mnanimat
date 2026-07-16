@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexus Admin - Gestão Segura</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: { brand: { 500: '#3b82f6', 600: '#2563eb' } }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #0f172a; color: #f8fafc; }
+        .panel-glass { background: rgba(30, 41, 59, 0.7); backdrop-filter: blur(10px); border: 1px solid #334155; }
+        input, select, textarea { background-color: #020617; border: 1px solid #334155; color: white; padding: 0.75rem 1rem; border-radius: 0.75rem; width: 100%; transition: all 0.2s; outline: none; }
+        input:focus, select:focus, textarea:focus { border-color: #3b82f6; box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2); }
+        .btn { padding: 0.75rem 1.5rem; border-radius: 0.75rem; font-weight: 600; transition: all 0.2s; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; cursor: pointer; }
+        .btn-primary { background: #3b82f6; color: white; }
+        .btn-primary:hover { background: #2563eb; }
+        .btn-danger { background: rgba(239, 68, 68, 0.1); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.2); }
+        .btn-danger:hover { background: #ef4444; color: white; }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body class="antialiased min-h-screen">
+
+    <!-- TELA DE LOGIN -->
+    <div id="login-view" class="min-h-screen flex items-center justify-center p-4">
+        <div class="panel-glass rounded-3xl p-8 w-full max-w-md shadow-2xl animate-[fadeIn_0.5s_ease-out]">
+            <div class="text-center mb-8">
+                <div class="w-16 h-16 bg-brand-500 rounded-2xl mx-auto flex items-center justify-center mb-4 shadow-lg shadow-brand-500/30">
+                    <i class="ph ph-shield-check text-3xl text-white"></i>
+                </div>
+                <h2 class="text-2xl font-bold">Portal Administrativo</h2>
+                <p class="text-gray-400 text-sm mt-2">Acesso restrito a gestores autorizados</p>
+            </div>
+
+            <form id="loginForm" onsubmit="event.preventDefault(); doLogin();" class="space-y-5">
+                <div>
+                    <label class="block text-sm font-medium text-gray-400 mb-1">Identificação de Usuário</label>
+                    <input type="text" id="username" placeholder="ex: admin" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-400 mb-1">Chave de Acesso (Senha)</label>
+                    <input type="password" id="password" placeholder="••••••••" required>
+                </div>
+                <button type="submit" class="btn btn-primary w-full mt-4" id="btnLogin">
+                    Autenticar de Forma Segura <i class="ph ph-arrow-right"></i>
+                </button>
+            </form>
+            
+            <div id="reset-section" class="hidden mt-6 pt-6 border-t border-gray-700">
+                <div class="bg-yellow-900/20 border border-yellow-700/50 rounded-xl p-4 mb-4">
+                    <p class="text-yellow-400 text-sm font-medium"><i class="ph ph-warning"></i> Ação Obrigatória: Altere sua senha provisória para continuar.</p>
+                </div>
+                <div class="space-y-4">
+                    <input type="password" id="newPassword" placeholder="Nova Senha Segura">
+                    <button onclick="doChangePassword()" class="btn btn-primary w-full bg-yellow-600 hover:bg-yellow-500">Confirmar Nova Senha</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- DASHBOARD ADMINISTRATIVO -->
+    <div id="dashboard-view" class="hidden min-h-screen flex flex-col md:flex-row">
+        
+        <!-- Sidebar -->
+        <aside class="w-full md:w-64 panel-glass border-r border-gray-800 flex flex-col h-auto md:h-screen sticky top-0">
+            <div class="p-6 border-b border-gray-800 flex items-center gap-3">
+                <i class="ph ph-hexagon-fill text-brand-500 text-2xl"></i>
+                <span class="font-bold tracking-wider text-lg">NEXUS ADMIN</span>
+            </div>
+            
+            <nav class="flex-grow p-4 space-y-2">
+                <button onclick="switchTab('tab-manage')" id="btn-tab-manage" class="w-full text-left px-4 py-3 rounded-xl flex items-center gap-3 bg-brand-500/10 text-brand-500 font-medium transition-colors">
+                    <i class="ph ph-folder-open text-xl"></i> Gestão de Arquivos
+                </button>
+                <button onclick="switchTab('tab-settings')" id="btn-tab-settings" class="w-full text-left px-4 py-3 rounded-xl flex items-center gap-3 text-gray-400 hover:bg-white/5 transition-colors">
+                    <i class="ph ph-gear text-xl"></i> Configurações
+                </button>
+            </nav>
+            
+            <div class="p-4 border-t border-gray-800">
+                <div class="flex items-center gap-3 mb-4 px-2">
+                    <div class="w-10 h-10 rounded-full bg-gray-700 flex items-center justify-center text-sm font-bold">AD</div>
+                    <div>
+                        <p class="text-sm font-medium text-white" id="displayUser">Admin</p>
+                        <p class="text-xs text-green-400">Online e Seguro</p>
+                    </div>
+                </div>
+                <button onclick="logout()" class="w-full btn btn-danger py-2 text-sm">Encerrar Sessão</button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-grow p-4 md:p-8 overflow-y-auto">
+            
+            <!-- Taba: Gestão de Arquivos -->
+            <div id="tab-manage">
+                <header class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+                    <div>
+                        <h1 class="text-3xl font-bold">Repositório em Nuvem</h1>
+                        <p class="text-gray-400 mt-1">Publique e remova arquivos disponíveis ao público.</p>
+                    </div>
+                    <button onclick="document.getElementById('uploadModal').classList.remove('hidden')" class="btn btn-primary">
+                        <i class="ph ph-upload-simple text-xl"></i> Novo Upload
+                    </button>
+                </header>
+
+                <!-- Status Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                    <div class="panel-glass rounded-2xl p-6">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-gray-400 font-medium">Arquivos Ativos</h3>
+                            <i class="ph ph-files text-2xl text-blue-400"></i>
+                        </div>
+                        <p class="text-4xl font-bold" id="statCount">-</p>
+                    </div>
+                    <div class="panel-glass rounded-2xl p-6">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-gray-400 font-medium">Status do Servidor</h3>
+                            <i class="ph ph-check-circle text-2xl text-green-400"></i>
+                        </div>
+                        <p class="text-xl font-bold text-green-400 mt-2">Operacional (CF KV)</p>
+                    </div>
+                </div>
+
+                <!-- Tabela de Arquivos -->
+                <div class="panel-glass rounded-2xl overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-gray-800/50 text-gray-400 text-sm uppercase tracking-wider">
+                                    <th class="p-4 font-medium">Nome do Arquivo</th>
+                                    <th class="p-4 font-medium">Licença</th>
+                                    <th class="p-4 font-medium">Data de Pub.</th>
+                                    <th class="p-4 font-medium text-right">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-file-list" class="divide-y divide-gray-800 text-sm">
+                                <!-- Preenchido via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Taba: Configurações -->
+            <div id="tab-settings" class="hidden max-w-2xl">
+                <h1 class="text-3xl font-bold mb-2">Configurações de Segurança</h1>
+                <p class="text-gray-400 mb-8">Gerencie suas credenciais para manter o painel seguro.</p>
+                
+                <div class="panel-glass rounded-2xl p-6">
+                    <h3 class="text-lg font-medium mb-4 border-b border-gray-800 pb-2">Alterar Palavra-Passe</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="text-sm text-gray-400">Nova Palavra-Passe</label>
+                            <input type="password" id="cfgNewPass" class="mt-1">
+                        </div>
+                        <button onclick="updatePasswordFromSettings()" class="btn btn-primary">Atualizar Credenciais</button>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Modal Novo Upload -->
+    <div id="uploadModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+        <div class="absolute inset-0 bg-black/70 backdrop-blur-sm" onclick="document.getElementById('uploadModal').classList.add('hidden')"></div>
+        <div class="panel-glass w-full max-w-xl rounded-3xl p-6 md:p-8 relative z-10 animate-[fadeIn_0.3s_ease-out]">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold flex items-center gap-2"><i class="ph ph-cloud-arrow-up text-brand-500"></i> Publicar Arquivo</h2>
+                <button onclick="document.getElementById('uploadModal').classList.add('hidden')" class="text-gray-400 hover:text-white"><i class="ph ph-x text-2xl"></i></button>
+            </div>
+            
+            <form id="uploadForm" onsubmit="event.preventDefault(); submitFile();" class="space-y-4">
+                <div>
+                    <label class="block text-sm text-gray-400 mb-1">Nome de Exibição (com extensão ex: app.exe)</label>
+                    <input type="text" id="upName" required>
+                </div>
+                <div>
+                    <label class="block text-sm text-gray-400 mb-1">URL Direta de Download (Google Drive, R2, S3, etc)</label>
+                    <input type="url" id="upUrl" placeholder="https://" required>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm text-gray-400 mb-1">Tipo de Licença</label>
+                        <select id="upLicense" required>
+                            <option value="MIT">Open Source (MIT)</option>
+                            <option value="GPL-3.0">GNU GPL v3.0</option>
+                            <option value="Freeware">Freeware Gratuito</option>
+                            <option value="Proprietário">Proprietário / Fechado</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm text-gray-400 mb-1">Visibilidade</label>
+                        <select disabled class="opacity-50 cursor-not-allowed">
+                            <option>Público Geral</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm text-gray-400 mb-1">Breve Descrição (Opcional)</label>
+                    <textarea id="upDesc" rows="3"></textarea>
+                </div>
+                
+                <div class="pt-4 border-t border-gray-800 flex justify-end gap-3 mt-6">
+                    <button type="button" onclick="document.getElementById('uploadModal').classList.add('hidden')" class="btn hover:bg-white/5">Cancelar</button>
+                    <button type="submit" class="btn btn-primary" id="btnSubmitFile">Salvar e Publicar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Scripts da Lógica Admin -->
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
+    <script>
+        let sessionToken = localStorage.getItem('nexus_auth_token');
+        let sessionUser = localStorage.getItem('nexus_user');
+
+        const apiCall = async (endpoint, method = 'GET', body = null) => {
+            const headers = { 'Content-Type': 'application/json' };
+            if (sessionToken) headers['Authorization'] = `Bearer ${sessionToken}`;
+            
+            const options = { method, headers };
+            if (body) options.body = JSON.stringify(body);
+            
+            const res = await fetch(`/api/${endpoint}`, options);
+            if (res.status === 401) { logout(true); throw new Error("Sessão expirada"); }
+            if (!res.ok) throw new Error(await res.text());
+            return res.json();
+        };
+
+        const showToast = (msg, type = 'success') => {
+            Toastify({
+                text: msg, duration: 3000, gravity: "top", position: "right",
+                style: { background: type === 'error' ? '#ef4444' : '#10b981', borderRadius: '8px' }
+            }).showToast();
+        };
+
+        // --- SISTEMA DE LOGIN ---
+        window.onload = () => {
+            if (sessionToken) { showDashboard(); loadAdminFiles(); }
+        };
+
+        async function doLogin() {
+            const btn = document.getElementById('btnLogin');
+            btn.innerHTML = '<i class="ph ph-spinner animate-spin"></i> Processando...';
+            try {
+                const u = document.getElementById('username').value;
+                const p = document.getElementById('password').value;
+                
+                const data = await apiCall('auth', 'POST', { action: 'login', user: u, pass: p });
+                
+                sessionToken = data.token;
+                sessionUser = u;
+                
+                if (data.firstLogin) {
+                    document.getElementById('loginForm').classList.add('hidden');
+                    document.getElementById('reset-section').classList.remove('hidden');
+                    showToast("Necessário trocar a senha inicial.", "error");
+                } else {
+                    localStorage.setItem('nexus_auth_token', sessionToken);
+                    localStorage.setItem('nexus_user', sessionUser);
+                    showDashboard();
+                    loadAdminFiles();
+                    showToast("Bem-vindo de volta!");
+                }
+            } catch (e) {
+                showToast("Credenciais inválidas ou erro no servidor", "error");
+            } finally {
+                btn.innerHTML = 'Autenticar de Forma Segura <i class="ph ph-arrow-right"></i>';
+            }
+        }
+
+        async function doChangePassword() {
+            const np = document.getElementById('newPassword').value;
+            if(np.length < 8) return showToast("Senha muito curta (min. 8)", "error");
+            
+            try {
+                // Passa o token temporário no header
+                const res = await fetch(`/api/auth`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${sessionToken}` },
+                    body: JSON.stringify({ action: 'change_password', newPass: np })
+                });
+                
+                if(!res.ok) throw new Error("Falha ao mudar");
+                
+                localStorage.setItem('nexus_auth_token', sessionToken);
+                localStorage.setItem('nexus_user', sessionUser);
+                showDashboard();
+                loadAdminFiles();
+                showToast("Senha definida com segurança extrema.");
+            } catch(e) {
+                showToast("Erro ao alterar senha", "error");
+            }
+        }
+
+        async function updatePasswordFromSettings() {
+            const np = document.getElementById('cfgNewPass').value;
+            if(np.length < 8) return showToast("Senha muito curta", "error");
+            try {
+                await apiCall('auth', 'POST', { action: 'change_password', newPass: np });
+                showToast("Senha atualizada! Use na próxima vez que entrar.");
+                document.getElementById('cfgNewPass').value = '';
+            } catch (e) { showToast(e.message, "error"); }
+        }
+
+        // --- SISTEMA DE DASHBOARD ---
+        function showDashboard() {
+            document.getElementById('login-view').classList.add('hidden');
+            document.getElementById('dashboard-view').classList.remove('hidden');
+            document.getElementById('displayUser').innerText = sessionUser;
+        }
+
+        function logout(forced = false) {
+            localStorage.clear();
+            sessionToken = null;
+            if(forced) alert("Sua sessão expirou por segurança.");
+            location.reload();
+        }
+
+        function switchTab(tabId) {
+            document.getElementById('tab-manage').classList.add('hidden');
+            document.getElementById('tab-settings').classList.add('hidden');
+            document.getElementById('btn-tab-manage').className = "w-full text-left px-4 py-3 rounded-xl flex items-center gap-3 text-gray-400 hover:bg-white/5 transition-colors";
+            document.getElementById('btn-tab-settings').className = "w-full text-left px-4 py-3 rounded-xl flex items-center gap-3 text-gray-400 hover:bg-white/5 transition-colors";
+            
+            document.getElementById(tabId).classList.remove('hidden');
+            document.getElementById('btn-' + tabId).className = "w-full text-left px-4 py-3 rounded-xl flex items-center gap-3 bg-brand-500/10 text-brand-500 font-medium transition-colors";
+        }
+
+        // --- GESTÃO DE ARQUIVOS (CRUD) ---
+        async function loadAdminFiles() {
+            try {
+                const files = await apiCall('files');
+                document.getElementById('statCount').innerText = files.length;
+                
+                const tbody = document.getElementById('admin-file-list');
+                if(files.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="4" class="p-8 text-center text-gray-500">Nenhum arquivo no sistema.</td></tr>`;
+                    return;
+                }
+                
+                tbody.innerHTML = files.map(f => `
+                    <tr class="hover:bg-white/5 transition-colors group">
+                        <td class="p-4">
+                            <div class="font-medium text-white flex items-center gap-2">
+                                <i class="ph ph-file text-brand-500 text-lg"></i>
+                                ${f.name}
+                            </div>
+                            <div class="text-xs text-gray-500 mt-1 truncate max-w-[200px]" title="${f.url}">${f.url}</div>
+                        </td>
+                        <td class="p-4"><span class="px-2 py-1 bg-gray-800 rounded text-xs font-medium">${f.license}</span></td>
+                        <td class="p-4 text-gray-400 text-sm">${new Date(f.date).toLocaleDateString('pt-BR')}</td>
+                        <td class="p-4 text-right">
+                            <button onclick="deleteFile(${f.id}, '${f.name}')" class="p-2 rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white transition-colors tooltip" title="Excluir Permanentemente">
+                                <i class="ph ph-trash text-lg"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `).join('');
+            } catch(e) {}
+        }
+
+        async function submitFile() {
+            const btn = document.getElementById('btnSubmitFile');
+            btn.innerHTML = '<i class="ph ph-spinner animate-spin"></i> Salvando...';
+            
+            const payload = {
+                name: document.getElementById('upName').value,
+                url: document.getElementById('upUrl').value,
+                license: document.getElementById('upLicense').value,
+                desc: document.getElementById('upDesc').value
+            };
+
+            try {
+                await apiCall('files', 'POST', payload);
+                showToast("Arquivo publicado e indexado com sucesso!");
+                document.getElementById('uploadModal').classList.add('hidden');
+                document.getElementById('uploadForm').reset();
+                loadAdminFiles();
+            } catch (e) {
+                showToast("Falha ao publicar arquivo", "error");
+            } finally {
+                btn.innerHTML = 'Salvar e Publicar';
+            }
+        }
+
+        async function deleteFile(id, name) {
+            if(!confirm(`⚠️ ATENÇÃO: Deseja realmente remover o arquivo "${name}" da rede global? Esta ação é irreversível e afetará os downloads imediatamente.`)) return;
+            
+            try {
+                await apiCall('files', 'DELETE', { id });
+                showToast("Removido com sucesso");
+                loadAdminFiles();
+            } catch(e) { showToast("Falha ao deletar", "error"); }
+        }
+    </script>
+    <style>@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }</style>
+</body>
+</html>
